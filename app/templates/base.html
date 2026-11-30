@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Credit Stress Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body{% block body_attrs %}{% endblock %}>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">Credit Stress Tracker</a>
+    <nav>
+      <a href="{{ url_for('index') }}">Dashboard</a>
+      <a href="{{ url_for('index') }}#heat">Heat map</a>
+      <a href="{{ url_for('index') }}#story">2008, step by step</a>
+      <a href="{{ url_for('admin') }}">Admin</a>
+    </nav>
+  </header>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    Data: Federal Reserve Bank of St. Louis (FRED), ICE BofA indices via FRED, S&amp;P CoreLogic Case-Shiller via FRED,
+    NBER recession dates via FRED, Fitch Ratings (entered manually).
+    Class project — not investment advice.
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

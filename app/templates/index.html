@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="ticker" aria-label="Latest readings ticker">
+  <div class="ticker-track" id="ticker"><span class="muted">Loading the tape…</span></div>
+</div>
+
+<!-- ============================================================ COLD OPEN -->
+<section class="cold-open">
+  <div class="card gauge-card">
+    <div class="eyebrow">The stress meter</div>
+    <svg id="gauge" viewBox="0 0 220 130" role="img" aria-labelledby="gauge-title">
+      <title id="gauge-title">Composite stress score gauge from 0 to 100</title>
+    </svg>
+    <div class="gauge-readout">
+      <span class="score" id="score">–</span>
+      <span class="score-label" id="score-label">Loading…</span>
+    </div>
+    <div class="muted small" id="score-meta"></div>
+  </div>
+
+  <div class="card narrator">
+    <div class="eyebrow">Previously, on the credit markets…</div>
+    <p class="narration" id="narration">Pulling the latest numbers.</p>
+    <p class="muted small">
+      This dashboard tracks the warning lights that flashed before 2008, and translates
+      each one into plain English. Hit <span class="kbd">Pause &amp; explain</span> on any chart
+      whenever the jargon gets thick.
+    </p>
+    <p class="muted small" id="last-run"></p>
+  </div>
+</section>
+
+<!-- ========================================================= MOVERS -->
+<section class="card" id="moved">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">What changed</div>
+      <h2>Where every light sits, and which way it just moved</h2>
+    </div>
+    <button class="pause-btn" data-explain="movers">Pause &amp; explain</button>
+  </div>
+  <div class="cutaway" id="explain-movers" hidden></div>
+  <p class="lede" id="movers-summary">Loading…</p>
+  <div class="mv-legend muted small" aria-hidden="true">
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="4.5" class="mv-before"/></svg> before</span>
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" class="mv-now"/></svg> now</span>
+    <span>Rank within each indicator's own history; right = more stressed.</span>
+  </div>
+  <div id="movers"></div>
+</section>
+
+<!-- ======================================================= HEAT MAP -->
+<section class="card" id="heat">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">What has happened</div>
+      <h2>Every warning light, every month since 2000</h2>
+    </div>
+    <button class="pause-btn" data-explain="heatmap">Pause &amp; explain</button>
+  </div>
+  <div class="cutaway" id="explain-heatmap" hidden></div>
+  <p class="lede" id="heatmap-summary">Loading…</p>
+  <div class="hm-legend" id="heatmap-legend"></div>
+  <div id="heatmap" class="hm" aria-label="Heat map of nine stress indicators by month since 2000. Click a row for details."></div>
+  <p class="muted small">Junk-bond spreads aren't rows here because FRED only shares their last three years for free. They're in the charts below.</p>
+</section>
+
+<!-- ======================================================= THEN VS NOW -->
+<section class="card">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Then vs. now</div>
+      <h2>How close are we to 2008?</h2>
+    </div>
+    <button class="pause-btn" data-explain="thenvsnow">Pause &amp; explain</button>
+  </div>
+  <div class="cutaway" id="explain-thenvsnow" hidden></div>
+  <div class="tvn-scale muted small" aria-hidden="true">
+    <span></span>
+    <div class="tvn-scale-track"><span>◂ calm (early 2007)</span><span class="tvn-scale-peak">crisis peak ▸</span></div>
+    <span></span>
+  </div>
+  <div id="then-vs-now" class="tvn"></div>
+</section>
+
+<section class="card" id="then-and-now">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Then vs. now, month by month</div>
+      <h2>Is today following the 2006–2009 path?</h2>
+    </div>
+    <button class="pause-btn" data-explain="overlay">Pause &amp; explain</button>
+  </div>
+  <div class="cutaway" id="explain-overlay" hidden></div>
+  <div class="ov-legend small" aria-hidden="true">
+    <span class="ov-key-then">Jan 2006 – Dec 2009</span>
+    <span class="ov-key-now">Last 48 months (<span id="overlay-now-range">…</span>)</span>
+    <span class="muted">Dashed line: Lehman, Sep 2008</span>
+  </div>
+  <div id="overlay" class="ov-grid"></div>
+</section>
+
+<!-- ========================================================== STORY -->
+<section class="card story" id="story">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">The 2008 story</div>
+      <h2>How 2008 happened, in seven steps</h2>
+      <p class="muted small">Scroll through the steps; the chart follows. Every number is computed from the data on this site.</p>
+    </div>
+  </div>
+  <div class="story-body">
+    <div class="story-steps" id="story-steps"><p class="muted">Loading…</p></div>
+    <div class="story-stage">
+      <div class="story-sticky">
+        <div class="story-chart-title" id="story-chart-title"></div>
+        <div class="chart story-chart"><canvas id="chart-story"></canvas></div>
+        <div class="story-progress" id="story-progress" role="group" aria-label="Jump to a step"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================== CHARTS -->
+<div class="range" role="group" aria-label="Chart range">
+  <span class="muted small">Rewind the charts:</span>
+  <button data-start="1y">1 year</button>
+  <button data-start="5y">5 years</button>
+  <button data-start="2007-01-01">Back to 2007</button>
+  <button data-start="2000-01-01" class="active">Since 2000</button>
+</div>
+
+<section class="grid">
+  <div class="card wide chart-card">
+    <div class="section-head">
+      <h3>The stress score over time <span class="muted small">(dashed lines = events, gray = recessions)</span></h3>
+      <button class="pause-btn" data-explain="stress">Pause &amp; explain</button>
+    </div>
+    <div class="cutaway" id="explain-stress" hidden></div>
+    <div class="chart"><canvas id="chart-stress"></canvas></div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="section-head">
+      <h3>What risky borrowers pay extra</h3>
+      <button class="pause-btn" data-explain="spreads">Pause &amp; explain</button>
+    </div>
+    <div class="cutaway" id="explain-spreads" hidden></div>
+    <div class="chart"><canvas id="chart-spreads"></canvas></div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="section-head">
+      <h3>The shaky kids vs. the steady kids</h3>
+      <button class="pause-btn" data-explain="dispersion">Pause &amp; explain</button>
+    </div>
+    <div class="cutaway" id="explain-dispersion" hidden></div>
+    <div class="chart"><canvas id="chart-dispersion"></canvas></div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="section-head">
+      <h3>What it costs to borrow</h3>
+      <button class="pause-btn" data-explain="rates">Pause &amp; explain</button>
+    </div>
+    <div class="cutaway" id="explain-rates" hidden></div>
+    <div class="chart"><canvas id="chart-rates"></canvas></div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="section-head">
+      <h3>The yield curve <span class="muted small">(below zero = inverted)</span></h3>
+      <button class="pause-btn" data-explain="curve">Pause &amp; explain</button>
+    </div>
+    <div class="cutaway" id="explain-curve" hidden></div>
+    <div class="chart"><canvas id="chart-curve"></canvas></div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="section-head">
+      <h3>The market's temperature <span class="muted small">(0 = normal)</span></h3>
+      <button class="pause-btn" data-explain="stressindex">Pause &amp; explain</button>
+    </div>
+    <div class="cutaway" id="explain-stressindex" hidden></div>
+    <div class="chart"><canvas id="chart-stressindex"></canvas></div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="section-head">
+      <h3>Households: missed payments and jobs</h3>
+      <button class="pause-btn" data-explain="households">Pause &amp; explain</button>
+    </div>
+    <div class="cutaway" id="explain-households" hidden></div>
+    <div class="chart"><canvas id="chart-households"></canvas></div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="section-head">
+      <h3>Private credit: the part nobody can see</h3>
+      <button class="pause-btn" data-explain="pcdr">Pause &amp; explain</button>
+    </div>
+    <div class="cutaway" id="explain-pcdr" hidden></div>
+    <div class="chart"><canvas id="chart-pcdr"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h3>Breaking</h3>
+    <ul class="alerts" id="alerts"></ul>
+  </div>
+</section>
+
+<!-- ======================================================= BUILD-A-CDO -->
+<section class="card cdo-lab" id="cdo-lab">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Interactive</div>
+      <h2>Build a CDO, then knock it over</h2>
+    </div>
+    <button class="pause-btn" data-explain="cdo">Pause &amp; explain</button>
+  </div>
+  <div class="cutaway" id="explain-cdo" hidden></div>
+
+  <div class="cdo-grid">
+    <div class="cdo-controls">
+      <label>Chance each loan defaults (over 5 years)
+        <span class="val" id="pd-val"></span>
+        <input type="range" id="pd" min="0.5" max="40" step="0.5" value="5">
+      </label>
+      <label>How much defaults move together (correlation)
+        <span class="val" id="rho-val"></span>
+        <input type="range" id="rho" min="0" max="0.9" step="0.01" value="0.05">
+      </label>
+      <p class="muted small">Recovery on a defaulted loan is fixed at 40 cents per dollar.</p>
+      <div class="presets">
+        <button data-preset="assumed">What the models assumed (2006)</button>
+        <button data-preset="actual">What actually happened (2008)</button>
+        <button data-preset="today">Today's junk-bond market</button>
+      </div>
+      <p class="narration small-narration" id="cdo-narration"></p>
+    </div>
+
+    <div class="tower-wrap">
+      <div class="tower" id="tower"></div>
+      <div class="pool-stats" id="pool-stats"></div>
+    </div>
+
+    <div class="dist">
+      <div class="muted small">How bad could losses on the whole loan pool get? (share of scenarios)</div>
+      <svg id="dist" viewBox="0 0 300 170" role="img" aria-label="Distribution of pool losses"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ TABLE -->
+<section class="card">
+  <h3>The tape, in full</h3>
+  <div class="table-wrap">
+    <table id="latest">
+      <thead><tr>
+        <th>Indicator</th><th>Latest</th><th>Date</th><th>Change</th>
+        <th>1-yr change</th><th>Historical rank</th><th>Level</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <h3>Jargon, translated</h3>
+    <dl class="glossary" id="glossary"></dl>
+  </div>
+  <div class="card">
+    <h3>Timeline</h3>
+    <ul class="events" id="events"></ul>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='common.js') }}"></script>
+<script src="{{ url_for('static', filename='explainers.js') }}"></script>
+<script src="{{ url_for('static', filename='heatmap.js') }}"></script>
+<script src="{{ url_for('static', filename='movers.js') }}"></script>
+<script src="{{ url_for('static', filename='overlay.js') }}"></script>
+<script src="{{ url_for('static', filename='story.js') }}"></script>
+<script src="{{ url_for('static', filename='cdo_lab.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

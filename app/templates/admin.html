@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Admin · Credit Stress Tracker{% endblock %}
+{% block content %}
+<h1>Admin</h1>
+<p class="muted">Changes need the <code>ADMIN_TOKEN</code> from your <code>.env</code> file.</p>
+
+<section class="grid">
+  <div class="card">
+    <h3>Add a manual reading</h3>
+    <p class="muted small">For data with no free API, such as Fitch's monthly private credit
+    default rate. Use the last day of the period the rate covers.</p>
+    <form method="post" action="{{ url_for('admin_add_observation') }}" class="form">
+      <label>Series
+        <select name="series_id" required>
+          {% for s in manual %}<option value="{{ s.id }}">{{ s.code }} — {{ s.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Date <input type="date" name="obs_date" max="{{ today }}" required></label>
+      <label>Value <input type="number" name="value" step="0.0001" required></label>
+      <label>Source / note <input type="text" name="note" maxlength="500" placeholder="e.g. Fitch press release, Nov 2026"></label>
+      <label>Admin token <input type="password" name="token" required autocomplete="current-password"></label>
+      <button type="submit">Save reading</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Recent manual readings</h3>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Series</th><th>Date</th><th>Value</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for r in recent %}
+        <tr><td>{{ r.code }}</td><td class="num">{{ r.obs_date }}</td><td>{{ r.value|float|round(2) }}</td><td class="small">{{ r.note or '' }}</td></tr>
+        {% else %}<tr><td colspan="4" class="muted">None yet</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h3>Thresholds</h3>
+  <p class="muted small">Saving a threshold fires <code>trg_threshold_changed</code>, which rebuilds that
+  series' entire alert history in one set-based query. For the yield curve (direction −1), lower is worse.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Series</th><th>Direction</th><th>Warning</th><th>Critical</th><th>Admin token</th><th></th></tr></thead>
+    <tbody>
+    {% for t in thresholds %}
+      {% set fid = 'thr-' ~ t.id %}
+      <tr>
+        <td title="{{ t.rationale or '' }}">{{ t.code }}<div class="muted small">{{ t.name }}</div></td>
+        <td>{{ {1: 'higher = worse', -1: 'lower = worse', 0: 'not scored'}[t.stress_direction] }}</td>
+        <td><input form="{{ fid }}" type="number" step="0.01" name="warn_level" value="{{ t.warn_level if t.warn_level is not none else '' }}" required></td>
+        <td><input form="{{ fid }}" type="number" step="0.01" name="crit_level" value="{{ t.crit_level if t.crit_level is not none else '' }}" required></td>
+        <td><input form="{{ fid }}" type="password" name="token" required autocomplete="current-password"></td>
+        <td>
+          <form id="{{ fid }}" method="post" action="{{ url_for('admin_update_threshold') }}">
+            <input type="hidden" name="series_id" value="{{ t.id }}">
+            <button type="submit">Save</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card">
+  <h3>Loader runs <span class="muted small">(load_runs table)</span></h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>#</th><th>Started</th><th>Status</th><th>Trigger</th><th>Series</th><th>Failed</th><th>Rows</th><th>Message</th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+      <tr>
+        <td>{{ r.id }}</td>
+        <td>{{ r.started_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+        <td>{{ r.trigger_source }}</td>
+        <td>{{ r.series_attempted }}</td>
+        <td>{{ r.series_failed }}</td>
+        <td>{{ r.rows_upserted }}</td>
+        <td class="small pre">{{ r.message or '' }}</td>
+      </tr>
+    {% else %}<tr><td colspan="8" class="muted">No runs yet. Run <code>python -m app.loader</code>.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

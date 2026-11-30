@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} · Credit Stress Tracker{% endblock %}
+{% block body_attrs %} data-code="{{ code }}"{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('index') }}#heat">← All warning lights</a></p>
+
+<section class="ind-head">
+  <h1 id="ind-name">{{ name }}</h1>
+  <p class="muted" id="ind-meta"></p>
+</section>
+
+<section class="ind-stats" id="ind-stats" aria-label="Key numbers"></section>
+
+<section class="card">
+  <div class="section-head">
+    <h2 class="h3">The whole history</h2>
+    <div class="range" role="group" aria-label="Chart range">
+      <button data-range="all" class="active">Since 2000</button>
+      <button data-range="2007">2006–2010 up close</button>
+      <button data-range="5y">Last 5 years</button>
+    </div>
+  </div>
+  <div class="chart ind-chart"><canvas id="chart-indicator"></canvas></div>
+  <p class="muted small" id="ind-chart-note"></p>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <h3>What this measures, and why it matters</h3>
+    <div class="ind-text" id="ind-explainer"></div>
+  </div>
+  <div class="card">
+    <h3>Threshold crossings</h3>
+    <ul class="alerts" id="ind-alerts"></ul>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='common.js') }}"></script>
+<script src="{{ url_for('static', filename='indicator.js') }}"></script>
+{% endblock %}

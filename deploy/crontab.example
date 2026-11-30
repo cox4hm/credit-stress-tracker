@@ -1,0 +1,5 @@
+# Alternative to the systemd timer: classic cron.
+# Install with:  crontab -e   and paste the line below (fix the path).
+#
+# m  h  dom mon dow  command
+15   8  *   *   *    cd /home/YOU/credit-stress-tracker && set -a && . ./.env && set +a && .venv/bin/python -m app.loader --source cron >> logs/loader.log 2>&1

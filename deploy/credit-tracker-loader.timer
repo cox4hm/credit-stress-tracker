@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the Credit Stress Tracker loader every morning
+
+[Timer]
+# Daily data on FRED usually appears the next business morning (US Eastern).
+# Running every day is harmless: the loader only writes new or changed rows.
+OnCalendar=*-*-* 08:15:00 America/New_York
+Persistent=true          # if the machine was off at 08:15, run at next boot
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

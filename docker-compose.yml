@@ -1,0 +1,53 @@
+# Works the same in Windows PowerShell (Docker Desktop), macOS and Linux.
+# Start everything:   docker compose up -d --build
+# Dashboard:          http://localhost:8000
+# Logs:               docker compose logs -f scheduler
+# psql shell:         docker compose exec db psql -U tracker credit_tracker
+# Hosting:            see docs/hosting.md (adds docker-compose.prod.yml)
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: credit_tracker
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-tracker}
+      TZ: America/New_York
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro   # runs 01_..05_ on first start
+      - ./db/migrations:/migrations:ro             # included by 03_views.sql
+      - ./db/demo_queries.sql:/demo_queries.sql:ro
+    # No published port: only the web and scheduler containers can reach the
+    # database. Use `docker compose exec db psql ...` for a SQL shell.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracker -d credit_tracker"]
+      interval: 5s
+      retries: 10
+
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://tracker:${DB_PASSWORD:-tracker}@db:5432/credit_tracker
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scheduler:
+    build: .
+    command: ["python", "-m", "app.scheduler"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://tracker:${DB_PASSWORD:-tracker}@db:5432/credit_tracker
+      TZ: America/New_York
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
