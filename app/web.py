@@ -13,6 +13,8 @@ from decimal import Decimal, InvalidOperation
 from flask import (Flask, abort, flash, g, jsonify, redirect, render_template,
                    request, url_for)
 
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 from . import config, db
 
 DEFAULT_START = "2007-01-01"
@@ -90,9 +92,90 @@ def recession_bands(conn) -> list[list]:
     return bands
 
 
+# What each indicator adds to the composite score on a given day. Same method as
+# mv_stress_history (03_views.sql): rank against the series' whole history, carry the latest
+# reading forward, drop stale ones, weighted average. Splitting the average by series shows
+# where the score's points come from.
+DRIVERS_SQL = """
+WITH scored AS (
+    SELECT id, code, name, coalesce(heat_label, name) AS label, coalesce(heat_group, category) AS grp,
+           stress_direction, stress_weight,
+           CASE frequency WHEN 'daily' THEN 10 WHEN 'weekly' THEN 21 WHEN 'monthly' THEN 75
+                          WHEN 'quarterly' THEN 200 END AS max_age_days
+    FROM series WHERE is_active AND stress_direction <> 0 AND stress_weight > 0
+),
+ranked AS (
+    SELECT o.series_id, o.obs_date,
+           (CASE WHEN sc.stress_direction = 1 THEN percent_rank() OVER w
+                 ELSE 1 - percent_rank() OVER w END)::numeric AS pct
+    FROM observations o JOIN scored sc ON sc.id = o.series_id
+    WINDOW w AS (PARTITION BY o.series_id ORDER BY o.value)
+),
+asof AS (
+    SELECT d.day, sc.*, r.pct, r.obs_date AS src_date
+    FROM unnest(%s::date[]) AS d(day)
+    CROSS JOIN scored sc
+    JOIN LATERAL (SELECT pct, obs_date FROM ranked
+                   WHERE series_id = sc.id AND obs_date <= d.day
+                   ORDER BY obs_date DESC LIMIT 1) r ON true
+    WHERE d.day - r.obs_date <= sc.max_age_days
+)
+SELECT day, code, name, label, grp, stress_weight AS weight, src_date, round(100 * pct, 1) AS pct,
+       round(100 * pct * stress_weight / sum(stress_weight) OVER (PARTITION BY day), 2) AS points
+FROM asof ORDER BY day, points DESC
+"""
+
+PEAKS = [("2008 financial crisis", dt.date(2007, 7, 1), dt.date(2009, 12, 31)),
+         ("2020 pandemic shock", dt.date(2020, 2, 1), dt.date(2020, 12, 31)),
+         ("2022 rate hikes", dt.date(2022, 1, 1), dt.date(2023, 12, 31))]
+
+
+def drivers(conn) -> dict:
+    latest = db.query_one(conn, "SELECT obs_date, stress_score FROM mv_stress_history ORDER BY obs_date DESC LIMIT 1")
+    if not latest:
+        return {"date": None, "components": []}
+    day = latest["obs_date"]
+    before = day - dt.timedelta(days=30)
+    rows = db.query(conn, DRIVERS_SQL, ([before, day],))
+    now = [r for r in rows if r["day"] == day]
+    then = {r["code"]: r for r in rows if r["day"] == before}
+    comps = []
+    for r in now:
+        p = then.get(r["code"])
+        comps.append({
+            "code": r["code"], "name": r["name"], "label": r["label"], "group": r["grp"],
+            "weight": r["weight"], "as_of": r["src_date"], "pct": r["pct"], "points": r["points"],
+            "max_points": round(100 * float(r["weight"]) / sum(float(x["weight"]) for x in now), 2),
+            "points_30d_ago": p["points"] if p else None,
+        })
+    peaks = []
+    for name, a, b in PEAKS:
+        pk = db.query_one(conn, """SELECT obs_date, stress_score FROM mv_stress_history
+                                   WHERE obs_date BETWEEN %s AND %s ORDER BY stress_score DESC, obs_date LIMIT 1""", (a, b))
+        if pk:
+            peaks.append({"name": name, "date": pk["obs_date"], "score": pk["stress_score"]})
+    hist = db.query_one(conn, """SELECT min(obs_date) AS first, count(*) AS days, avg(stress_score) AS avg,
+                                        count(*) FILTER (WHERE stress_score <= %s) AS at_or_below
+                                   FROM mv_stress_history""", (latest["stress_score"],))
+    prior = db.query_one(conn, "SELECT obs_date, stress_score FROM mv_stress_history WHERE obs_date <= %s "
+                               "ORDER BY obs_date DESC LIMIT 1", (before,))
+    return {
+        "date": day, "score": latest["stress_score"], "label": stress_label(float(latest["stress_score"])),
+        "prior_date": prior["obs_date"] if prior else None, "prior_score": prior["stress_score"] if prior else None,
+        "components": comps, "peaks": peaks,
+        "history": {"first": hist["first"], "days": hist["days"], "average": hist["avg"],
+                    "share_at_or_below": (hist["at_or_below"] / hist["days"]) if hist["days"] else None},
+    }
+
+
 def create_app(connect=None) -> Flask:
     """App factory. `connect` can be swapped out in tests."""
     app = Flask(__name__)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)   # behind Caddy: keep https in links
+
+    @app.context_processor
+    def footer_links():
+        return {"portfolio_url": config.PORTFOLIO_URL, "source_url": config.SOURCE_URL}
     app.config["SECRET_KEY"] = config.SECRET_KEY
     connect = connect or db.connect
 
@@ -175,6 +258,10 @@ def create_app(connect=None) -> Flask:
             "SELECT obs_date, stress_score FROM mv_stress_history "
             "WHERE obs_date >= %s ORDER BY obs_date", (start,))
         return jsonify(db.to_json([[r["obs_date"], r["stress_score"]] for r in rows]))
+
+    @app.get("/api/drivers")
+    def api_drivers():
+        return jsonify(db.to_json(drivers(conn())))
 
     @app.get("/api/dispersion")
     def api_dispersion():

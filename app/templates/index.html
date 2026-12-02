@@ -31,6 +31,19 @@
   </div>
 </section>
 
+<!-- ======================================================= DRIVERS -->
+<section class="card" id="drivers-card" aria-labelledby="drivers-title">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Inside the score</div>
+      <h2 id="drivers-title">Where the score comes from</h2>
+    </div>
+  </div>
+  <p class="lede" id="drivers-lede">Loading…</p>
+  <div id="drivers"></div>
+  <p class="muted small" id="drivers-note"></p>
+</section>
+
 <!-- ========================================================= MOVERS -->
 <section class="card" id="moved">
   <div class="section-head">
@@ -266,6 +279,19 @@
   </div>
 </section>
 
+<section class="card" id="built">
+      <div class="howbuilt" aria-labelledby="built-h">
+        <div class="eyebrow">Under the hood</div>
+        <h2 id="built-h">How it's built</h2>
+        <ol>
+        <li><b>Download</b><span>Every morning the loader pulls each series from FRED (Federal Reserve Bank of St. Louis), including revisions to recent readings.</span></li>
+        <li><b>Store</b><span>PostgreSQL keeps every reading. Triggers raise alerts when a light crosses a threshold, and a materialized view scores every day since 2000.</span></li>
+        <li><b>Score</b><span>Each light is ranked against its own history, and the weighted average becomes the 0 to 100 stress score.</span></li>
+        <li><b>Serve</b><span>A Flask API feeds the charts, and it all runs in Docker on a small Azure server, with HTTPS from Caddy.</span></li>
+        </ol>
+      </div>
+</section>
+
 <section class="grid">
   <div class="card">
     <h3>Jargon, translated</h3>
@@ -285,6 +311,7 @@
 <script src="{{ url_for('static', filename='explainers.js') }}"></script>
 <script src="{{ url_for('static', filename='heatmap.js') }}"></script>
 <script src="{{ url_for('static', filename='movers.js') }}"></script>
+<script src="{{ url_for('static', filename='drivers.js') }}"></script>
 <script src="{{ url_for('static', filename='overlay.js') }}"></script>
 <script src="{{ url_for('static', filename='story.js') }}"></script>
 <script src="{{ url_for('static', filename='cdo_lab.js') }}"></script>

@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Credit Stress Tracker">
+  <meta property="og:description" content="The warning lights that flashed before 2008, combined into one 0 to 100 credit stress score and explained in plain English. Updated daily from FRED.">
+  <meta property="og:image" content="{{ url_for('static', filename='og.png', _external=True) }}">
+  <meta property="og:url" content="{{ request.url_root }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="description" content="The warning lights that flashed before 2008, combined into one 0 to 100 credit stress score and explained in plain English. Updated daily from FRED.">
   <title>{% block title %}Credit Stress Tracker{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -25,7 +32,12 @@
   <footer>
     Data: Federal Reserve Bank of St. Louis (FRED), ICE BofA indices via FRED, S&amp;P CoreLogic Case-Shiller via FRED,
     NBER recession dates via FRED, Fitch Ratings (entered manually).
-    Class project — not investment advice.
+    Not investment advice.
+    <div class="foot-links">
+      <span>Built by Harper Cox with Python, PostgreSQL and Flask.</span>
+      {% if portfolio_url %}<a href="{{ portfolio_url }}">More projects by Harper Cox</a>{% endif %}
+      {% if source_url %}<a href="{{ source_url }}">Source code</a>{% endif %}
+    </div>
   </footer>
   {% block scripts %}{% endblock %}
 </body>

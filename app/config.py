@@ -20,3 +20,7 @@ REVISION_WINDOW_DAYS = int(os.environ.get("REVISION_WINDOW_DAYS", "45"))
 
 # Docker scheduler: local time (container TZ) to run the daily load, HH:MM.
 SCHEDULE_AT = os.environ.get("SCHEDULE_AT", "08:15")
+
+# Footer links
+PORTFOLIO_URL = os.environ.get("PORTFOLIO_URL", "https://cox4hm.github.io/")
+SOURCE_URL = os.environ.get("SOURCE_URL", "https://github.com/cox4hm/credit-stress-tracker")

@@ -11,7 +11,9 @@ between the weakest and strongest borrowers, the yield curve, mortgage
 delinquencies, the St. Louis Fed Financial Stress Index, and Fitch's private
 credit default rate.
 
-> Class project for a Database & Design course. Not investment advice.
+**Live demo:** https://credit-tracker-cox4hm.northcentralus.cloudapp.azure.com
+
+> Started as a class project for a Database & Design course. Not investment advice.
 
 ## Run it on Windows (PowerShell + Docker Desktop)
 
@@ -30,6 +32,8 @@ A public link is in [docs/hosting.md](docs/hosting.md).
 
 ## What the dashboard shows
 
+- **Where the score comes from:** today's score split into the points each indicator adds, as one stacked bar
+  set against the 2008, 2020 and 2022 peaks and the long-run average, with each indicator's change over 30 days.
 - **What changed:** every indicator's rank in its own history, now vs. a week (or one release) ago.
 - **Every warning light since 2000:** a heat map, one row per indicator and one column per month,
   with recessions marked and a count of how many lights were "on" each month.

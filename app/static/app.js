@@ -329,6 +329,7 @@ document.querySelectorAll(".range button").forEach((btn) => {
     await loadEvents();
     await Promise.all([loadSummary(), loadThenVsNow()]);
     if (window.HeatMap) HeatMap.init().catch(showError);
+    if (window.Drivers) Drivers.init().catch(showError);
     if (window.Movers) Movers.init().catch(showError);
     if (window.Overlay) Overlay.init().catch(showError);
     if (window.Story) Story.init().catch(showError);
