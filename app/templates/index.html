@@ -5,6 +5,23 @@
   <div class="ticker-track" id="ticker"><span class="muted">Loading the tape…</span></div>
 </div>
 
+<!-- ============================================================ THE PROBLEM -->
+<section class="card why" aria-labelledby="why-h">
+  <div class="eyebrow" id="why-h">Why this exists</div>
+  <p class="why-problem">Before 2008, the warning signs were public: in bond prices, missed mortgage payments and the
+    yield curve. But they were scattered across dozens of Federal Reserve data series and written in finance jargon.
+    This tracker pulls them every morning, combines them into one 0 to 100 stress score, and explains each one in
+    plain English.</p>
+  <ul class="why-q">
+    <li><a href="#drivers-card"><b>How stressed are credit markets today?</b><span>The score, and how much each warning
+      light adds to it.</span></a></li>
+    <li><a href="#moved"><b>What just changed?</b><span>Which lights moved in the last month, and which way.</span></a></li>
+    <li><a href="#then-vs-now-card"><b>How close are we to 2008?</b><span>Each light today next to its level before and
+      during the crisis.</span></a></li>
+  </ul>
+  <p class="why-more"><a href="#how">How it works, how it has changed, and where it stands</a></p>
+</section>
+
 <!-- ============================================================ COLD OPEN -->
 <section class="cold-open">
   <div class="card gauge-card">
@@ -80,7 +97,7 @@
 </section>
 
 <!-- ======================================================= THEN VS NOW -->
-<section class="card">
+<section class="card" id="then-vs-now-card">
   <div class="section-head">
     <div>
       <div class="eyebrow">Then vs. now</div>
@@ -279,17 +296,63 @@
   </div>
 </section>
 
-<section class="card" id="built">
-      <div class="howbuilt" aria-labelledby="built-h">
-        <div class="eyebrow">Under the hood</div>
-        <h2 id="built-h">How it's built</h2>
-        <ol>
-        <li><b>Download</b><span>Every morning the loader pulls each series from FRED (Federal Reserve Bank of St. Louis), including revisions to recent readings.</span></li>
-        <li><b>Store</b><span>PostgreSQL keeps every reading. Triggers raise alerts when a light crosses a threshold, and a materialized view scores every day since 2000.</span></li>
-        <li><b>Score</b><span>Each light is ranked against its own history, and the weighted average becomes the 0 to 100 stress score.</span></li>
-        <li><b>Serve</b><span>A Flask API feeds the charts, and it all runs in Docker on a small Azure server, with HTTPS from Caddy.</span></li>
-        </ol>
-      </div>
+<section class="card" id="how" aria-labelledby="how-h">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Under the hood</div>
+      <h2 id="how-h">How it works</h2>
+    </div>
+  </div>
+  <p class="lede">Two things to follow: how the data gets here every morning, and how a dozen readings become one
+    score. Pick one, then pick a step.</p>
+  <div class="how-route" role="group" aria-label="Which path" id="how-route">
+    <button type="button" data-v="daily" aria-pressed="true" class="active">Every morning</button>
+    <button type="button" data-v="score" aria-pressed="false">How the score is made</button>
+  </div>
+  <ol class="pipe" id="pipe"></ol>
+  <div class="pipe-detail" id="pipe-detail" aria-live="polite"></div>
+
+  <div class="how-cols">
+    <div>
+      <h3>How it evolved</h3>
+      <ol class="evo">
+        <li><time datetime="2026-11-17">Nov 17, 2026</time>
+          <b>First version: a class database project</b>
+          <span>Built for my database class on an Ubuntu virtual machine on my laptop: nine indicators from FRED, a stress
+            score worked out inside PostgreSQL, alerts raised by database triggers, the Build-a-CDO lab, and a
+            "Pause &amp; explain" button on every chart.</span></li>
+        <li><time datetime="2026-11">Nov 2026</time>
+          <b>Added a spread that reaches back to 2008</b>
+          <span>FRED only shares the last three years of junk-bond spreads for free, so the score couldn't see the 2008
+            crisis. I added Moody's Baa corporate spread, which goes back to 1986.</span></li>
+        <li><time datetime="2026-11-30">Nov 30, 2026</time>
+          <b>Version 2: comparing today with 2008</b>
+          <span>The heat map of every light since 2000, what just moved, then versus now, the 2008 story in seven steps,
+            and a page for each indicator. One score is easy to read but hard to trust without seeing what's behind it.</span></li>
+        <li><time datetime="2026-12-01">Dec 1, 2026</time>
+          <b>Where the score comes from</b>
+          <span>A breakdown of how many points each light adds to today's score, and how today compares with the 2008,
+            2020 and 2022 peaks.</span></li>
+        <li><time datetime="2026-12">Dec 2026</time>
+          <b>Went live on the web</b>
+          <span>Moved from the virtual machine on my laptop to a server on Azure with HTTPS, updating itself every morning.</span></li>
+      </ol>
+    </div>
+    <div>
+      <h3>Where it stands</h3>
+      <dl class="stand">
+        <dt>Working now</dt>
+        <dd id="stand-now">Live, updating every morning from FRED.</dd>
+        <dt>Known limits</dt>
+        <dd>The score ranks each light against its own history since 2000, so it shows how unusual today is, not a
+          fixed danger line. Junk-bond spreads only reach back three years for free, so they count toward the score but
+          aren't rows in the heat map. The private-credit default rate has no free feed and is entered by hand each month.</dd>
+        <dt>Next</dt>
+        <dd>Email alerts when the score crosses a level you pick, and lower-cost hosting before my student cloud credit
+          runs out.</dd>
+      </dl>
+    </div>
+  </div>
 </section>
 
 <section class="grid">

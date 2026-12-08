@@ -313,6 +313,86 @@ function showError(err) {
   document.querySelector("main").prepend(el("div", { class: "flash flash-error" }, `Couldn't load data: ${err.message}`));
 }
 
+/* ------------------------------------------------------------------ how it works */
+const PIPES = {
+  daily: [
+    { name: "FRED", tag: "The source",
+      what: "The Federal Reserve Bank of St. Louis publishes thousands of economic data series for free. This tracker reads the credit-market ones: bond spreads, interest rates, missed payments and a financial stress index. Fitch's private-credit default rate has no free feed, so it's entered by hand on the admin page.",
+      tech: "FRED REST API" },
+    { name: "Morning download", tag: "Every day",
+      what: "A scheduler pulls every series each morning and re-reads the last 45 days, because FRED sometimes revises recent numbers.",
+      tech: "Python, requests",
+      fact: (d) => d.run ? `Last load finished ${d.run.finished_at.slice(0, 10)} (${d.run.status}).` : "" },
+    { name: "Database", tag: "Keeps every reading",
+      what: "PostgreSQL stores one row per reading. A trigger raises an alert the moment a light crosses its warning or critical level, and a materialized view works out the stress score for every day since 2000.",
+      tech: "PostgreSQL: triggers, window functions, materialized views",
+      fact: (d) => d.drivers && d.drivers.history ? `Scoring ${Number(d.drivers.history.days).toLocaleString()} days since ${String(d.drivers.history.first).slice(0, 4)}.` : "" },
+    { name: "API", tag: "Answers the page",
+      what: "A small web app answers each chart and panel with its own request.",
+      tech: "Flask and gunicorn in Docker, on an Azure server, with HTTPS from Caddy" },
+    { name: "This page", tag: "What you see",
+      what: "Line charts use Chart.js. The gauge, heat map, movers, then-versus-now bars and the CDO tower are drawn with hand-written code.",
+      tech: "JavaScript, Chart.js, SVG" },
+  ],
+  score: [
+    { name: "The lights", tag: "What's measured",
+      what: "Each warning light is one data series that rose before or during past crises: what risky companies pay to borrow, the yield curve, missed loan payments, unemployment and the Fed's own stress index.",
+      tech: "FRED series",
+      fact: (d) => d.drivers && d.drivers.components ? `${d.drivers.components.length} lights feed today's score.` : "" },
+    { name: "Rank", tag: "Against its own past",
+      what: "Each reading is ranked against that light's own history since 2000. A rank of 90 means it's higher than on 90% of past days. That puts a rate, a spread and a percentage on the same scale.",
+      tech: "SQL percent_rank()" },
+    { name: "Point the right way", tag: "Up isn't always bad",
+      what: "For most lights, higher means more stress. For a few, like the yield curve, lower is the warning sign, so their rank is flipped.",
+      tech: "A direction setting for each series" },
+    { name: "Weigh and average", tag: "One number",
+      what: "The ranks are averaged, with heavier weights on the credit spreads that moved first in 2008. The result is the 0 to 100 stress score.",
+      tech: "Weighted average in SQL",
+      fact: (d) => d.drivers && d.drivers.score != null ? `Today's score: ${Math.round(d.drivers.score)} (${d.drivers.label}).` : "" },
+    { name: "Compare", tag: "With past crises",
+      what: "The same math runs on every day since 2000, so today's score can be set next to the peaks of past crises.",
+      tech: "Materialized view of daily scores",
+      fact: (d) => d.drivers && d.drivers.peaks && d.drivers.peaks.length
+        ? "Peaks: " + d.drivers.peaks.map((p) => `${p.name} ${Math.round(p.score)}`).join(", ") + "." : "" },
+  ],
+};
+
+const HOW = { route: "daily", pick: 0, wired: false, data: {} };
+function renderHow() {
+  const pipe = document.getElementById("pipe"), detail = document.getElementById("pipe-detail");
+  if (!pipe) return;
+  const steps = PIPES[HOW.route];
+  pipe.dataset.route = HOW.route;
+  pipe.replaceChildren(...steps.map((s, i) => {
+    const b = el("button", { type: "button", class: "pipe-step", "aria-pressed": String(i === HOW.pick) });
+    b.append(el("span", { class: "pipe-n" }, String(i + 1)), el("b", {}, s.name), el("small", {}, s.tag));
+    b.addEventListener("click", () => { HOW.pick = i; renderHow(); pipe.querySelectorAll("button")[i].focus(); });
+    const li = el("li"); li.append(b); return li;
+  }));
+  const s = steps[HOW.pick];
+  const fact = s.fact ? s.fact(HOW.data) : "";
+  const kids = [el("h3", {}, `${HOW.pick + 1}. ${s.name}`), el("p", {}, s.what)];
+  if (fact) kids.push(el("p", { class: "pipe-fact" }, fact));
+  const built = el("p", { class: "muted small" }); built.append(el("b", {}, "Built with: "), s.tech);
+  kids.push(built);
+  detail.replaceChildren(...kids);
+  if (!HOW.wired) {
+    HOW.wired = true;
+    document.querySelectorAll("#how-route button").forEach((b) => b.addEventListener("click", () => {
+      HOW.route = b.dataset.v; HOW.pick = 0;
+      document.querySelectorAll("#how-route button").forEach((x) => {
+        x.setAttribute("aria-pressed", String(x === b)); x.classList.toggle("active", x === b);
+      });
+      renderHow();
+    }));
+  }
+  const d = HOW.data.drivers;
+  if (d && d.score != null) {
+    document.getElementById("stand-now").textContent = `Live, updating every morning from FRED: a score of ` +
+      `${Math.round(d.score)} (${d.label}) from ${d.components.length} warning lights as of ${d.date}.`;
+  }
+}
+
 document.querySelectorAll(".range button").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".range button").forEach((b) => b.classList.remove("active"));
@@ -324,6 +404,10 @@ document.querySelectorAll(".range button").forEach((btn) => {
 (async () => {
   setupExplainers();
   drawGauge(null);
+  renderHow();
+  Promise.all([getJSON("/api/drivers"), getJSON("/api/summary")])
+    .then(([drivers, summary]) => { HOW.data = { drivers, run: summary.last_run }; renderHow(); })
+    .catch(() => {});
   if (window.CDOLab) CDOLab.init();
   try {
     await loadEvents();
