@@ -1,15 +1,17 @@
 # Credit Stress Tracker
 
-A PostgreSQL-backed system that collects credit-market indicators every day,
-stores them as a time series, computes a composite **0–100 stress score**, and
-shows everything on a web dashboard. Database triggers write an alert whenever
-an indicator crosses into warning or critical territory.
+[![Tests](https://github.com/cox4hm/credit-stress-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/cox4hm/credit-stress-tracker/actions/workflows/tests.yml)
 
-The indicators were chosen because they are the closest public warning signs
-for the kind of credit stress seen in 2007–2008: junk-bond spreads, the gap
-between the weakest and strongest borrowers, the yield curve, mortgage
-delinquencies, the St. Louis Fed Financial Stress Index, and Fitch's private
-credit default rate.
+**How close are today's credit markets to the warning signs that came before 2008?**
+
+A live dashboard that collects credit-market indicators from the Federal Reserve's free data service every day,
+turns them into one **0–100 stress score**, shows which indicators are pushing it up, and compares it with the
+2008, 2020 and 2022 peaks.
+
+The indicators are the closest public warning signs for the kind of credit stress seen in 2007–2008: junk-bond
+spreads, the gap between the weakest and strongest borrowers, the yield curve, mortgage delinquencies, the
+St. Louis Fed Financial Stress Index, and Fitch's private credit default rate. Under the hood it's a PostgreSQL time
+series with database triggers that write an alert whenever an indicator crosses into warning or critical territory.
 
 **Live demo:** https://credit-tracker-cox4hm.northcentralus.cloudapp.azure.com
 
@@ -341,3 +343,17 @@ credit-stress-tracker/
 - S&P CoreLogic Case-Shiller U.S. National Home Price Index and NBER recession dates, via FRED.
 - Fitch Ratings U.S. Private Credit Default Rate (press releases), entered
   manually.
+
+## About
+
+Built by **Harper Cox**, Integrated Science and Technology (biotechnology concentration), James Madison University.
+One of a series of public-data dashboards; see also the
+[Defense Contract Tracker](https://github.com/cox4hm/defense-contract-tracker) and the
+[Biotech Pipeline Radar](https://github.com/cox4hm/biotech-pipeline-radar).
+
+- Portfolio: [cox4hm.github.io](https://cox4hm.github.io)
+- LinkedIn: [linkedin.com/in/harper-cox-41a78b327](https://www.linkedin.com/in/harper-cox-41a78b327/)
+- Email: [harpercox@icloud.com](mailto:harpercox@icloud.com)
+
+Data from [FRED](https://fred.stlouisfed.org) (Federal Reserve Bank of St. Louis); see the sources above for each
+series' terms. This is an educational project, not investment advice. Code released under the MIT License.
